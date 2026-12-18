@@ -30,15 +30,15 @@ Traditional campus grievance handling via paper forms or unmonitored email often
 
 ## 3. Technology Stack
 
-| Layer | Technology |
-| :--- | :--- |
-| **Backend** | Python 3.10+, Flask 3.1, Flask-Login, Flask-WTF |
-| **Database & ORM** | SQLite (`instance/grievance.db`), Flask-SQLAlchemy |
-| **Background Scheduler** | APScheduler (`BackgroundScheduler`) |
-| **QR Generation** | `qrcode` + `Pillow` |
-| **Frontend** | HTML5, CSS3, Bootstrap 5.3, Bootstrap Icons, Vanilla JS |
-| **Charts** | Chart.js 4.4 |
-| **Testing** | `pytest` |
+| Layer                    | Technology                                              |
+| :----------------------- | :------------------------------------------------------ |
+| **Backend**              | Python 3.10+, Flask 3.1, Flask-Login, Flask-WTF         |
+| **Database & ORM**       | SQLite (`instance/grievance.db`), Flask-SQLAlchemy      |
+| **Background Scheduler** | APScheduler (`BackgroundScheduler`)                     |
+| **QR Generation**        | `qrcode` + `Pillow`                                     |
+| **Frontend**             | HTML5, CSS3, Bootstrap 5.3, Bootstrap Icons, Vanilla JS |
+| **Charts**               | Chart.js 4.4                                            |
+| **Testing**              | `pytest`                                                |
 
 ---
 
@@ -58,23 +58,27 @@ Traditional campus grievance handling via paper forms or unmonitored email often
    ```powershell
    python seed.py
    ```
+
    - **Default Admin:** `admin@campus.edu` / `Admin@123`
 
-*(Optional)* Copy `.env.example` to `.env` to customize `SECRET_KEY`, `APP_BASE_URL`, or `ENABLE_SLA_DEMO_MODE`.
+_(Optional)_ Copy `.env.example` to `.env` to customize `SECRET_KEY`, `APP_BASE_URL`, or `ENABLE_SLA_DEMO_MODE`.
 
 ---
 
 ## 5. Running Instructions
 
 ### Normal Mode (Production / Standard Demo)
+
 ```powershell
 .\venv\Scripts\Activate.ps1
 python app.py
 ```
+
 - Open **`http://127.0.0.1:5000`** in your browser.
 - The server binds to `0.0.0.0:5000`. If `APP_BASE_URL` is not overridden in `.env`, it automatically detects your local Wi-Fi IP (e.g., `http://192.168.1.6:5000`) so mobile phones on the same Wi-Fi can scan QR codes directly.
 
 ### Health Check Endpoint
+
 - Visit `http://127.0.0.1:5000/health` to verify server status, active `APP_BASE_URL`, `ENABLE_SLA_DEMO_MODE`, and UTC/IST timestamps.
 
 ---
@@ -96,12 +100,12 @@ SQLite database file: `instance/grievance.db` (all timestamps stored in **UTC**)
 
 ## 7. User Roles
 
-| Role | Account Creation | Permissions |
-| :--- | :--- | :--- |
-| **Student** | Self-registration (`/register`) | Submit web/QR complaints, track own tickets, comment, accept & close, or reopen `Resolved` tickets with a reason. |
-| **Officer** | Created by Admin (`/admin/users`) | View assigned complaints, update status (`In Progress`, `Resolved`) with remarks, monitor SLA countdowns. |
-| **HOD** | Created by Admin (`/admin/users`) | View all department complaints, assign/reassign Officers, handle Level-1 escalations, view department analytics & export CSV. |
-| **Admin** | Seeded (`admin@campus.edu`) | Manage staff/users, manage QR locations & posters, configure SLA & HOD periods, handle Level-2 escalations, view system-wide analytics & CSV, and run protected Demo Mode. |
+| Role        | Account Creation                  | Permissions                                                                                                                                                                |
+| :---------- | :-------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Student** | Self-registration (`/register`)   | Submit web/QR complaints, track own tickets, comment, accept & close, or reopen `Resolved` tickets with a reason.                                                          |
+| **Officer** | Created by Admin (`/admin/users`) | View assigned complaints, update status (`In Progress`, `Resolved`) with remarks, monitor SLA countdowns.                                                                  |
+| **HOD**     | Created by Admin (`/admin/users`) | View all department complaints, assign/reassign Officers, handle Level-1 escalations, view department analytics & export CSV.                                              |
+| **Admin**   | Seeded (`admin@campus.edu`)       | Manage staff/users, manage QR locations & posters, configure SLA & HOD periods, handle Level-2 escalations, view system-wide analytics & CSV, and run protected Demo Mode. |
 
 ---
 
@@ -115,6 +119,7 @@ python -m pytest -v
 ```
 
 Test suites:
+
 - `tests/test_auth_rbac.py` — Login, logout, registration, password hashing, RBAC (`403` cross-role protection), staff creation & deactivation.
 - `tests/test_complaints_phase3.py` — Auto-routing, load-balanced assignment, HOD queue fallback, attachment validation, reopening audit preservation.
 - `tests/test_qr_phase4.py` — Location CRUD, unique tokens, PNG/card generation, no `localhost`, `?next=` redirect, department filtering, invalid/inactive QR checks.
@@ -138,3 +143,4 @@ To demonstrate live SLA warnings and escalations in 30 seconds without waiting 2
 5. Click **1. Simulate 75% Warning** → **2. Simulate HOD Escalation** → **3. Simulate Admin Escalation** (or **Simulate Missed-Check Catch-Up**).
 6. Click **Inspect Timeline** to show the SLA progress card and chronological IST audit log, and open the **Notification Bell** to show live unread alerts.
 7. Click **Clear Demo Data** after the demo to wipe `[DEMO]` tickets cleanly.
+   ##Learning Git Branches
