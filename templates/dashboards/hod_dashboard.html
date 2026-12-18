@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}HOD Dashboard | Smart Grievance System{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-1">Head of Department (HOD) Dashboard</h2>
+    <p class="text-muted mb-0">
+      {{ current_user.full_name }}
+      {% if current_user.department %}
+        &middot; Department: <strong>{{ current_user.department.name }} ({{ current_user.department.code }})</strong>
+      {% endif %}
+    </p>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    <a href="{{ url_for('staff.hod_analytics') }}" class="btn btn-primary btn-sm">
+      <i class="bi bi-bar-chart-line me-1"></i>Department Analytics &amp; CSV
+    </a>
+    <span class="badge bg-dark fs-6 px-3 py-2">Role: HOD</span>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Department Complaints</div>
+      <div class="fs-3 fw-bold">{{ stats.total }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3" style="border-left-color: #dc3545;">
+      <div class="text-muted small">Unassigned Queue</div>
+      <div class="fs-3 fw-bold">{{ stats.unassigned }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3" style="border-left-color: #0dcaf0;">
+      <div class="text-muted small">Active Officers</div>
+      <div class="fs-3 fw-bold">{{ dept_officers_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3" style="border-left-color: #198754;">
+      <div class="text-muted small">Resolved / Closed</div>
+      <div class="fs-3 fw-bold">{{ stats.resolved }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="card card-clean p-3 mb-4">
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    <span class="small fw-semibold text-muted me-1">Queue:</span>
+    <a href="{{ url_for('staff.hod_dashboard') }}"
+       class="btn btn-sm {{ 'btn-primary' if not queue_filter else 'btn-outline-secondary' }}">All Dept</a>
+    <a href="{{ url_for('staff.hod_dashboard', queue='unassigned') }}"
+       class="btn btn-sm {{ 'btn-danger' if queue_filter == 'unassigned' else 'btn-outline-danger' }}">
+      Unassigned ({{ stats.unassigned }})
+    </a>
+    <a href="{{ url_for('staff.hod_dashboard', queue='escalated') }}"
+       class="btn btn-sm {{ 'btn-warning' if queue_filter == 'escalated' else 'btn-outline-warning' }}">
+      SLA Escalated ({{ stats.escalated }})
+    </a>
+    <a href="{{ url_for('staff.hod_dashboard', queue='active') }}"
+       class="btn btn-sm {{ 'btn-primary' if queue_filter == 'active' else 'btn-outline-secondary' }}">Active</a>
+    <a href="{{ url_for('staff.hod_dashboard', queue='resolved') }}"
+       class="btn btn-sm {{ 'btn-success' if queue_filter == 'resolved' else 'btn-outline-secondary' }}">Resolved/Closed</a>
+  </div>
+</div>
+
+<div class="card card-clean p-4">
+  <h5 class="fw-bold mb-3"><i class="bi bi-building text-primary me-2"></i>Department Complaints Queue</h5>
+  {% if complaints %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle small mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Ticket</th>
+            <th>Title &amp; Student</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>SLA Status</th>
+            <th>Assigned Officer</th>
+            <th>Submitted (IST)</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in complaints %}
+            {% set sla = get_sla_status_info(c) %}
+            <tr>
+              <td class="fw-semibold text-nowrap">{{ c.ticket_number }}</td>
+              <td>
+                <div class="fw-semibold">{{ c.title }}</div>
+                <div class="text-muted">{{ c.student.full_name }} &middot; {{ c.category.name }}</div>
+              </td>
+              <td>
+                <span class="badge {{ 'bg-danger' if c.priority == 'High' else ('bg-warning text-dark' if c.priority == 'Medium' else 'bg-secondary') }}">
+                  {{ c.priority }}
+                </span>
+              </td>
+              <td><span class="badge bg-primary">{{ c.status }}</span></td>
+              <td>
+                <span class="badge {{ sla.badge_class }}">{{ sla.label }}</span>
+                <div class="text-muted" style="font-size: 0.72rem;">{{ sla.countdown }}</div>
+              </td>
+              <td>
+                {% if c.assigned_officer %}
+                  {{ c.assigned_officer.full_name }}
+                {% else %}
+                  <span class="badge bg-danger bg-opacity-10 text-danger">Unassigned</span>
+                {% endif %}
+              </td>
+              <td class="text-nowrap">{{ c.created_at | format_ist }}</td>
+              <td>
+                <a href="{{ url_for('complaints.detail', complaint_id=c.id) }}" class="btn btn-sm btn-outline-primary">
+                  Inspect / Assign
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted small mb-0">No department complaints found in this view.</p>
+  {% endif %}
+</div>
+{% endblock %}

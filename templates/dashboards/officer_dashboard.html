@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Officer Dashboard | Smart Grievance System{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-1">Department Officer Dashboard</h2>
+    <p class="text-muted mb-0">
+      {{ current_user.full_name }}
+      {% if current_user.department %}
+        &middot; Department: <strong>{{ current_user.department.name }} ({{ current_user.department.code }})</strong>
+      {% endif %}
+    </p>
+  </div>
+  <span class="badge bg-info text-dark fs-6 px-3 py-2">Role: Officer</span>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Assigned to Me</div>
+      <div class="fs-3 fw-bold">{{ stats.total }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3" style="border-left-color: #ffc107;">
+      <div class="text-muted small">Awaiting Action</div>
+      <div class="fs-3 fw-bold">{{ stats.pending }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3" style="border-left-color: #0dcaf0;">
+      <div class="text-muted small">In Progress</div>
+      <div class="fs-3 fw-bold">{{ stats.in_progress }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3" style="border-left-color: #198754;">
+      <div class="text-muted small">Resolved / Closed</div>
+      <div class="fs-3 fw-bold">{{ stats.resolved }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="card card-clean p-3 mb-4">
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    <span class="small fw-semibold text-muted me-1">Filter:</span>
+    {% for s in ['', 'Assigned', 'In Progress', 'Reopened', 'Resolved', 'Closed'] %}
+      <a href="{{ url_for('staff.officer_dashboard', status=s) if s else url_for('staff.officer_dashboard') }}"
+         class="btn btn-sm {{ 'btn-primary' if status_filter == s else 'btn-outline-secondary' }}">
+        {{ s if s else 'All Assigned' }}
+      </a>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card card-clean p-4">
+  <h5 class="fw-bold mb-3"><i class="bi bi-list-task text-primary me-2"></i>My Assigned Complaints</h5>
+  {% if complaints %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle small mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Ticket</th>
+            <th>Title &amp; Student</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>SLA Status</th>
+            <th>SLA Target (IST)</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in complaints %}
+            {% set sla = get_sla_status_info(c) %}
+            <tr>
+              <td class="fw-semibold text-nowrap">{{ c.ticket_number }}</td>
+              <td>
+                <div class="fw-semibold">{{ c.title }}</div>
+                <div class="text-muted">{{ c.student.full_name }} &middot; {{ c.category.name }}</div>
+              </td>
+              <td>
+                <span class="badge {{ 'bg-danger' if c.priority == 'High' else ('bg-warning text-dark' if c.priority == 'Medium' else 'bg-secondary') }}">
+                  {{ c.priority }}
+                </span>
+              </td>
+              <td><span class="badge bg-primary">{{ c.status }}</span></td>
+              <td>
+                <span class="badge {{ sla.badge_class }}">{{ sla.label }}</span>
+                <div class="text-muted" style="font-size: 0.72rem;">{{ sla.countdown }}</div>
+              </td>
+              <td class="text-nowrap">{{ c.sla_due_at | format_ist }}</td>
+              <td>
+                <a href="{{ url_for('complaints.detail', complaint_id=c.id) }}" class="btn btn-sm btn-outline-primary">
+                  Manage
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted small mb-0">No assigned complaints match this filter.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}QR Complaint | {{ location.name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-7">
+    <div class="card card-clean p-3 p-md-4">
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <span class="badge bg-success px-3 py-2">
+          <i class="bi bi-qr-code-scan me-1"></i>QR Verified Location
+        </span>
+        <span class="text-muted small">Submission Source: QR</span>
+      </div>
+
+      <h3 class="fw-bold mb-1">Report an Issue at {{ location.name }}</h3>
+      <p class="text-muted small mb-4">
+        Location and department are automatically locked from the QR code you scanned.
+      </p>
+
+      <!-- Locked Location & Department Summary -->
+      <div class="row g-2 mb-4">
+        <div class="col-sm-6">
+          <div class="p-3 bg-light rounded border">
+            <div class="text-muted small">Locked Location</div>
+            <div class="fw-bold">{{ location.name }}</div>
+            <div class="small text-muted">
+              {% if location.building %}{{ location.building }}{% endif %}
+              {% if location.floor %} &middot; {{ location.floor }}{% endif %}
+            </div>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="p-3 bg-light rounded border">
+            <div class="text-muted small">Locked Department</div>
+            <div class="fw-bold text-primary">{{ location.default_department.name }}</div>
+            <div class="small text-muted">Code: {{ location.default_department.code }}</div>
+          </div>
+        </div>
+      </div>
+
+      <form method="POST" enctype="multipart/form-data" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="mb-3">
+          {{ form.title.label(class="form-label fw-semibold") }}
+          {{ form.title(class="form-control form-control-lg" + (" is-invalid" if form.title.errors else ""), placeholder="Briefly describe the problem") }}
+          {% for error in form.title.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6">
+            {{ form.category_id.label(class="form-label fw-semibold") }}
+            {{ form.category_id(class="form-select" + (" is-invalid" if form.category_id.errors else ""), id="qrCategorySelect") }}
+            {% for error in form.category_id.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="col-sm-6">
+            {{ form.priority.label(class="form-label fw-semibold") }}
+            {{ form.priority(class="form-select" + (" is-invalid" if form.priority.errors else ""), id="qrPrioritySelect") }}
+            {% for error in form.priority.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          {{ form.description.label(class="form-label fw-semibold") }}
+          {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else ""), rows=4, placeholder="Explain the issue at this location...") }}
+          {% for error in form.description.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="mb-4">
+          {{ form.attachment.label(class="form-label fw-semibold") }}
+          {{ form.attachment(class="form-control" + (" is-invalid" if form.attachment.errors else ""), accept="image/*,.pdf") }}
+          <div class="form-text">Snap a photo directly on mobile or upload JPG/PNG/PDF (max 5 MB).</div>
+          {% for error in form.attachment.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="d-grid gap-2">
+          {{ form.submit(class="btn btn-success btn-lg") }}
+          <a href="{{ url_for('student.dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const priorities = {{ category_priorities | tojson }};
+    const catSelect = document.getElementById("qrCategorySelect");
+    const priSelect = document.getElementById("qrPrioritySelect");
+    if (catSelect && priSelect) {
+      catSelect.addEventListener("change", function () {
+        const p = priorities[catSelect.value];
+        if (p) priSelect.value = p;
+      });
+    }
+  })();
+</script>
+{% endblock %}

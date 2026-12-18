@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Notifications | Smart Grievance System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">Notifications</h2>
+    <p class="text-muted mb-0">SLA warnings, automated escalations, and ticket updates (IST)</p>
+  </div>
+  <div class="d-flex gap-2">
+    <form method="POST" action="{{ url_for('notifications.mark_all_read') }}" class="m-0">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-check2-all me-1"></i>Mark All Read
+      </button>
+    </form>
+    <a href="{{ get_dashboard_url(current_user.role) }}" class="btn btn-outline-secondary btn-sm">
+      Back to Dashboard
+    </a>
+  </div>
+</div>
+
+<div class="card card-clean p-4">
+  {% if notifications %}
+    <div class="list-group list-group-flush">
+      {% for n in notifications %}
+        <div class="list-group-item px-0 py-3 d-flex justify-content-between align-items-start gap-3 {{ 'opacity-75' if n.is_read else '' }}">
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <span class="badge bg-{{ n.level }}">{{ n.level | upper }}</span>
+              {% if not n.is_read %}
+                <span class="badge bg-primary">New</span>
+              {% endif %}
+              <span class="fw-semibold">{{ n.title }}</span>
+            </div>
+            <p class="small text-muted mb-1">{{ n.message }}</p>
+            <span class="small text-muted">{{ n.created_at | format_ist }}</span>
+          </div>
+          <form method="POST" action="{{ url_for('notifications.mark_read', notif_id=n.id) }}" class="m-0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap">
+              Open Ticket
+            </button>
+          </form>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-muted small mb-0">You have no notifications yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

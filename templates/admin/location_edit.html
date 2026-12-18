@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Edit Location | Admin{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h3 class="fw-bold mb-0">Edit Campus Location</h3>
+      <a href="{{ url_for('admin.manage_locations') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Back to Locations
+      </a>
+    </div>
+
+    <div class="card card-clean p-4">
+      <form method="POST" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="mb-3">
+          {{ form.name.label(class="form-label fw-semibold") }}
+          {{ form.name(class="form-control" + (" is-invalid" if form.name.errors else "")) }}
+          {% for error in form.name.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            {{ form.building.label(class="form-label fw-semibold") }}
+            {{ form.building(class="form-control") }}
+          </div>
+          <div class="col-6">
+            {{ form.floor.label(class="form-label fw-semibold") }}
+            {{ form.floor(class="form-control") }}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          {{ form.default_department_id.label(class="form-label fw-semibold") }}
+          {{ form.default_department_id(class="form-select") }}
+        </div>
+
+        <div class="alert alert-light border small mb-4">
+          <div class="fw-semibold">QR URL (Preserved across edits):</div>
+          <code>{{ qr_url }}</code>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+          <a href="{{ url_for('admin.manage_locations') }}" class="btn btn-outline-secondary">Cancel</a>
+          {{ form.submit(class="btn btn-primary") }}
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

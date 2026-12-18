@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}SLA Configuration | Admin{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-1">SLA &amp; Escalation Configuration</h2>
+    <p class="text-muted mb-0">Configure resolution deadlines, 75% warning threshold, and HOD response windows</p>
+  </div>
+  <div class="d-flex gap-2">
+    <form method="POST" action="{{ url_for('admin.manual_sla_check') }}" class="m-0">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-arrow-repeat me-1"></i>Run SLA Check Now
+      </button>
+    </form>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Dashboard
+    </a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card card-clean p-4 h-100">
+      <h5 class="fw-bold mb-3"><i class="bi bi-sliders text-primary me-2"></i>Global SLA Rules</h5>
+      <form method="POST" novalidate>
+        {{ sla_form.hidden_tag() }}
+        <div class="mb-3">
+          {{ sla_form.high_hours.label(class="form-label small fw-semibold") }}
+          {{ sla_form.high_hours(class="form-control") }}
+        </div>
+        <div class="mb-3">
+          {{ sla_form.medium_hours.label(class="form-label small fw-semibold") }}
+          {{ sla_form.medium_hours(class="form-control") }}
+        </div>
+        <div class="mb-3">
+          {{ sla_form.low_hours.label(class="form-label small fw-semibold") }}
+          {{ sla_form.low_hours(class="form-control") }}
+        </div>
+        <div class="mb-4">
+          {{ sla_form.warning_percentage.label(class="form-label small fw-semibold") }}
+          {{ sla_form.warning_percentage(class="form-control") }}
+          <div class="form-text">Default: 75% (alerts Officer and HOD before SLA breach).</div>
+        </div>
+        {{ sla_form.submit(class="btn btn-primary") }}
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card card-clean p-4 mb-4">
+      <h5 class="fw-bold mb-3"><i class="bi bi-building-gear text-warning me-2"></i>HOD Response Window</h5>
+      <form method="POST" novalidate>
+        {{ dept_form.hidden_tag() }}
+        <div class="mb-3">
+          {{ dept_form.department_id.label(class="form-label small fw-semibold") }}
+          {{ dept_form.department_id(class="form-select") }}
+        </div>
+        <div class="mb-3">
+          {{ dept_form.hod_response_hours.label(class="form-label small fw-semibold") }}
+          {{ dept_form.hod_response_hours(class="form-control") }}
+          <div class="form-text">If unresolved after this period post-breach, complaint escalates to Admin.</div>
+        </div>
+        {{ dept_form.submit(class="btn btn-warning") }}
+      </form>
+    </div>
+
+    <div class="card card-clean p-4">
+      <h6 class="fw-bold mb-2">Current Department HOD Windows</h6>
+      <table class="table table-sm mb-0 small">
+        <thead class="table-light">
+          <tr><th>Department</th><th>Code</th><th>HOD Window</th></tr>
+        </thead>
+        <tbody>
+          {% for d in departments %}
+            <tr>
+              <td>{{ d.name }}</td>
+              <td>{{ d.code }}</td>
+              <td class="fw-semibold">{{ d.hod_response_hours }} hours</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

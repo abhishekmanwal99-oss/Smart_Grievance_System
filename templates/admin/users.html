@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Manage Staff & Users | Admin{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">Staff &amp; User Management</h2>
+    <p class="text-muted mb-0">Provision Officer and HOD accounts and review registered users</p>
+  </div>
+  <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+  </a>
+</div>
+
+<div class="row g-4">
+  <!-- Create Officer / HOD Form -->
+  <div class="col-lg-4">
+    <div class="card card-clean p-4">
+      <h5 class="fw-bold mb-3">
+        <i class="bi bi-person-plus text-primary me-2"></i>Create Officer / HOD
+      </h5>
+      <form method="POST" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="mb-3">
+          {{ form.full_name.label(class="form-label small fw-semibold") }}
+          {{ form.full_name(class="form-control" + (" is-invalid" if form.full_name.errors else ""), placeholder="Dr. / Mr. / Ms. Full Name") }}
+          {% for error in form.full_name.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="mb-3">
+          {{ form.email.label(class="form-label small fw-semibold") }}
+          {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), placeholder="staff@campus.edu") }}
+          {% for error in form.email.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            {{ form.identifier.label(class="form-label small fw-semibold") }}
+            {{ form.identifier(class="form-control" + (" is-invalid" if form.identifier.errors else ""), placeholder="EMP-101") }}
+            {% for error in form.identifier.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+          </div>
+          <div class="col-6">
+            {{ form.phone.label(class="form-label small fw-semibold") }}
+            {{ form.phone(class="form-control" + (" is-invalid" if form.phone.errors else ""), placeholder="10-digit phone") }}
+            {% for error in form.phone.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          {{ form.role.label(class="form-label small fw-semibold") }}
+          {{ form.role(class="form-select" + (" is-invalid" if form.role.errors else "")) }}
+          {% for error in form.role.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="mb-3">
+          {{ form.department_id.label(class="form-label small fw-semibold") }}
+          {{ form.department_id(class="form-select" + (" is-invalid" if form.department_id.errors else "")) }}
+          {% for error in form.department_id.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="mb-3">
+          {{ form.password.label(class="form-label small fw-semibold") }}
+          {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), placeholder="Min. 6 characters") }}
+          {% for error in form.password.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="mb-3">
+          {{ form.confirm_password.label(class="form-label small fw-semibold") }}
+          {{ form.confirm_password(class="form-control" + (" is-invalid" if form.confirm_password.errors else ""), placeholder="Re-enter password") }}
+          {% for error in form.confirm_password.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="d-grid">
+          {{ form.submit(class="btn btn-primary") }}
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Users Directory Table -->
+  <div class="col-lg-8">
+    <div class="card card-clean p-4">
+      <h5 class="fw-bold mb-3">
+        <i class="bi bi-people text-primary me-2"></i>All Registered Users ({{ users|length }})
+      </h5>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small">
+          <thead class="table-light">
+            <tr>
+              <th>Name &amp; Email</th>
+              <th>Role</th>
+              <th>Department</th>
+              <th>Created (IST)</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ u.full_name }}</div>
+                  <div class="text-muted">{{ u.email }}</div>
+                  {% if u.identifier %}
+                    <span class="badge bg-light text-dark border">{{ u.identifier }}</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if u.role == 'admin' %}
+                    <span class="badge bg-danger role-badge">Admin</span>
+                  {% elif u.role == 'hod' %}
+                    <span class="badge bg-dark role-badge">HOD</span>
+                  {% elif u.role == 'officer' %}
+                    <span class="badge bg-info text-dark role-badge">Officer</span>
+                  {% else %}
+                    <span class="badge bg-primary role-badge">Student</span>
+                  {% endif %}
+                </td>
+                <td>{{ u.department.name if u.department else '-' }}</td>
+                <td>{{ u.created_at | format_ist }}</td>
+                <td>
+                  {% if u.is_active %}
+                    <span class="badge bg-success">Active</span>
+                  {% else %}
+                    <span class="badge bg-secondary">Inactive</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if u.id != current_user.id %}
+                    <form method="POST" action="{{ url_for('admin.toggle_user_status', user_id=u.id) }}" class="m-0">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit"
+                              class="btn btn-sm {{ 'btn-outline-danger' if u.is_active else 'btn-outline-success' }}">
+                        {{ 'Deactivate' if u.is_active else 'Activate' }}
+                      </button>
+                    </form>
+                  {% else %}
+                    <span class="text-muted">Current Admin</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

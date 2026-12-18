@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% block title %}{{ scope_title }} | Smart Grievance System{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-1">{{ scope_title }}</h2>
+    <p class="text-muted mb-0">{{ scope_subtitle }}</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{{ export_url }}" class="btn btn-success btn-sm">
+      <i class="bi bi-file-earmark-spreadsheet me-1"></i>Export CSV Report
+    </a>
+    <a href="{{ get_dashboard_url(current_user.role) }}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+    </a>
+  </div>
+</div>
+
+<!-- Date-Range & Optional Department Filter -->
+<div class="card card-clean p-3 mb-4">
+  <form method="GET" class="row g-2 align-items-end">
+    <div class="col-sm-6 col-md-3">
+      <label for="startDateInput" class="form-label small fw-semibold mb-1">From Date (IST)</label>
+      <input type="date" id="startDateInput" name="start_date" value="{{ start_date }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-sm-6 col-md-3">
+      <label for="endDateInput" class="form-label small fw-semibold mb-1">To Date (IST)</label>
+      <input type="date" id="endDateInput" name="end_date" value="{{ end_date }}" class="form-control form-control-sm">
+    </div>
+    {% if departments %}
+      <div class="col-sm-6 col-md-3">
+        <label for="deptFilterSelect" class="form-label small fw-semibold mb-1">Department</label>
+        <select id="deptFilterSelect" name="department_id" class="form-select form-select-sm">
+          <option value="">All Departments</option>
+          {% for d in departments %}
+            <option value="{{ d.id }}" {{ 'selected' if selected_department_id == d.id else '' }}>
+              {{ d.name }} ({{ d.code }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+    {% endif %}
+    <div class="col-sm-6 col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-primary btn-sm flex-grow-1">
+        <i class="bi bi-funnel me-1"></i>Apply Filter
+      </button>
+      <a href="{{ reset_url }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+    </div>
+  </form>
+</div>
+
+<!-- Summary KPI Strip -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-2">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Total</div>
+      <div class="fs-3 fw-bold">{{ analytics.kpis.total }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="card stat-card p-3" style="border-left-color: #0dcaf0;">
+      <div class="text-muted small">Open</div>
+      <div class="fs-3 fw-bold">{{ analytics.kpis.open_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="card stat-card p-3" style="border-left-color: #198754;">
+      <div class="text-muted small">Resolved/Closed</div>
+      <div class="fs-3 fw-bold">{{ analytics.kpis.resolved_closed }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="card stat-card p-3" style="border-left-color: #198754;">
+      <div class="text-muted small">SLA Compliance</div>
+      <div class="fs-3 fw-bold">{{ analytics.kpis.sla_compliance_rate }}%</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="card stat-card p-3" style="border-left-color: #dc3545;">
+      <div class="text-muted small">Escalated (HOD/Adm)</div>
+      <div class="fs-3 fw-bold">{{ analytics.kpis.hod_escalated + analytics.kpis.admin_escalated }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="card stat-card p-3" style="border-left-color: #6f42c1;">
+      <div class="text-muted small">QR / Web Source</div>
+      <div class="fs-5 fw-bold mt-1">{{ analytics.kpis.qr_count }} / {{ analytics.kpis.web_count }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- 6 Chart.js Visualizations -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card card-clean p-4 h-100">
+      <h6 class="fw-bold mb-3">1. Complaints by Department</h6>
+      <div style="height: 260px;"><canvas id="deptChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card card-clean p-4 h-100">
+      <h6 class="fw-bold mb-3">2. Complaints by Category</h6>
+      <div style="height: 260px;"><canvas id="categoryChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card card-clean p-4 h-100">
+      <h6 class="fw-bold mb-3">3. Complaints by Priority</h6>
+      <div style="height: 260px;"><canvas id="priorityChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card card-clean p-4 h-100">
+      <h6 class="fw-bold mb-3">4. Complaint Status Distribution</h6>
+      <div style="height: 260px;"><canvas id="statusChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card card-clean p-4 h-100">
+      <h6 class="fw-bold mb-3">5. SLA Compliance Rate ({{ analytics.kpis.sla_compliance_rate }}%)</h6>
+      <div style="height: 260px;"><canvas id="slaChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card card-clean p-4 h-100">
+      <h6 class="fw-bold mb-3">6. Escalation Statistics</h6>
+      <div style="height: 260px;"><canvas id="escalationChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- Filtered Records Preview -->
+<div class="card card-clean p-4">
+  <h5 class="fw-bold mb-3">Filtered Complaint Records ({{ complaints|length }})</h5>
+  {% if complaints %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle small mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Ticket</th>
+            <th>Title</th>
+            <th>Department</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>Source</th>
+            <th>Escalation</th>
+            <th>Submitted (IST)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in complaints %}
+            <tr>
+              <td class="fw-semibold text-nowrap">
+                <a href="{{ url_for('complaints.detail', complaint_id=c.id) }}" class="text-decoration-none">
+                  {{ c.ticket_number }}
+                </a>
+              </td>
+              <td>{{ c.title }}</td>
+              <td>{{ c.department.name }}</td>
+              <td>{{ c.priority }}</td>
+              <td><span class="badge bg-primary">{{ c.status }}</span></td>
+              <td class="text-uppercase">{{ c.submission_source }}</td>
+              <td>
+                {% if c.escalation_level == 2 %}
+                  <span class="badge bg-danger">Level-2 Admin</span>
+                {% elif c.escalation_level == 1 %}
+                  <span class="badge bg-warning text-dark">Level-1 HOD</span>
+                {% else %}
+                  <span class="badge bg-light text-dark border">Normal</span>
+                {% endif %}
+              </td>
+              <td class="text-nowrap">{{ c.created_at | format_ist }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted small mb-0">No complaints match the selected filter.</p>
+  {% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  (function () {
+    const chartData = {{ analytics.charts | tojson }};
+    if (typeof Chart === "undefined") return;
+
+    const commonOpts = { responsive: true, maintainAspectRatio: false };
+
+    new Chart(document.getElementById("deptChart"), {
+      type: "bar",
+      data: {
+        labels: chartData.by_department.labels,
+        datasets: [{ label: "Complaints", data: chartData.by_department.values, backgroundColor: "#2b6cb0" }]
+      },
+      options: { ...commonOpts, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+
+    new Chart(document.getElementById("categoryChart"), {
+      type: "bar",
+      data: {
+        labels: chartData.by_category.labels,
+        datasets: [{ label: "Complaints", data: chartData.by_category.values, backgroundColor: "#0d9488" }]
+      },
+      options: { ...commonOpts, indexAxis: "y", scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+
+    new Chart(document.getElementById("priorityChart"), {
+      type: "doughnut",
+      data: {
+        labels: chartData.by_priority.labels,
+        datasets: [{ data: chartData.by_priority.values, backgroundColor: ["#dc3545", "#ffc107", "#6c757d"] }]
+      },
+      options: commonOpts
+    });
+
+    new Chart(document.getElementById("statusChart"), {
+      type: "doughnut",
+      data: {
+        labels: chartData.by_status.labels,
+        datasets: [{ data: chartData.by_status.values, backgroundColor: ["#0d6efd", "#0dcaf0", "#6610f2", "#198754", "#fd7e14", "#343a40"] }]
+      },
+      options: commonOpts
+    });
+
+    new Chart(document.getElementById("slaChart"), {
+      type: "doughnut",
+      data: {
+        labels: chartData.sla_compliance.labels,
+        datasets: [{ data: chartData.sla_compliance.values, backgroundColor: ["#198754", "#dc3545", "#0dcaf0"] }]
+      },
+      options: commonOpts
+    });
+
+    new Chart(document.getElementById("escalationChart"), {
+      type: "bar",
+      data: {
+        labels: chartData.escalations.labels,
+        datasets: [{ label: "Tickets", data: chartData.escalations.values, backgroundColor: ["#198754", "#fd7e14", "#dc3545"] }]
+      },
+      options: { ...commonOpts, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+  })();
+</script>
+{% endblock %}

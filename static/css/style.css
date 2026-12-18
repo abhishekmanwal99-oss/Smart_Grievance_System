@@ -1,0 +1,100 @@
+:root {
+  --uni-primary: #1a365d;
+  --uni-accent: #2b6cb0;
+  --uni-bg: #f4f7fb;
+}
+
+body {
+  background-color: var(--uni-bg);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.navbar-uni {
+  background: linear-gradient(135deg, var(--uni-primary), var(--uni-accent));
+}
+
+.navbar-uni .nav-link {
+  white-space: nowrap;
+}
+
+.form-select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+}
+
+.notif-dropdown-menu {
+  min-width: 280px;
+  max-width: min(340px, 92vw);
+}
+
+.card-clean {
+  border: none;
+  border-radius: 0.75rem;
+  box-shadow: 0 0.125rem 0.75rem rgba(26, 54, 93, 0.08);
+}
+
+.stat-card {
+  border: none;
+  border-radius: 0.75rem;
+  border-left: 4px solid var(--uni-accent);
+  box-shadow: 0 0.125rem 0.6rem rgba(26, 54, 93, 0.07);
+}
+
+.role-badge {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.72rem;
+}
+
+.main-content {
+  flex: 1;
+}
+
+footer.uni-footer {
+  background-color: #ffffff;
+  border-top: 1px solid #e2e8f0;
+}
+
+/* Vertical Audit Timeline */
+.timeline {
+  position: relative;
+  padding-left: 1.75rem;
+  border-left: 2px solid #cbd5e1;
+}
+
+.timeline-item {
+  position: relative;
+  margin-bottom: 1.25rem;
+}
+
+.timeline-item:last-child {
+  margin-bottom: 0;
+}
+
+.timeline-dot {
+  position: absolute;
+  left: -2.22rem;
+  top: 0.25rem;
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  background-color: var(--uni-accent);
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 2px #cbd5e1;
+}
+
+.timeline-dot.dot-resolved {
+  background-color: #198754;
+}
+
+.timeline-dot.dot-reopened {
+  background-color: #fd7e14;
+}
+
+.timeline-dot.dot-closed {
+  background-color: #6c757d;
+}

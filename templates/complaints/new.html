@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Submit Complaint | Smart Grievance System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h2 class="fw-bold mb-1">Submit a New Complaint</h2>
+        <p class="text-muted mb-0">
+          Select an issue category and our system will automatically route it to the right department.
+        </p>
+      </div>
+      <a href="{{ url_for('student.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Dashboard
+      </a>
+    </div>
+
+    <div class="card card-clean p-4">
+      <form method="POST" enctype="multipart/form-data" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="mb-3">
+          {{ form.title.label(class="form-label fw-semibold") }}
+          {{ form.title(class="form-control" + (" is-invalid" if form.title.errors else ""), placeholder="e.g. Wi-Fi not connecting in Computer Lab 1") }}
+          {% for error in form.title.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            {{ form.category_id.label(class="form-label fw-semibold") }}
+            {{ form.category_id(class="form-select" + (" is-invalid" if form.category_id.errors else ""), id="categorySelect") }}
+            {% for error in form.category_id.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold" for="autoDepartmentInput">
+              Routed Department <span class="badge bg-light text-primary border">Auto-Assigned</span>
+            </label>
+            <input type="text" id="autoDepartmentInput" class="form-control bg-light" readonly
+                   value="Select a category">
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            {{ form.priority.label(class="form-label fw-semibold") }}
+            {{ form.priority(class="form-select" + (" is-invalid" if form.priority.errors else ""), id="prioritySelect") }}
+            {% for error in form.priority.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="col-md-6">
+            {{ form.location_id.label(class="form-label fw-semibold") }}
+            {{ form.location_id(class="form-select" + (" is-invalid" if form.location_id.errors else "")) }}
+            {% for error in form.location_id.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          {{ form.description.label(class="form-label fw-semibold") }}
+          {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else ""), rows=4, placeholder="Describe what happened, exact room/area, and any helpful details...") }}
+          {% for error in form.description.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="mb-4">
+          {{ form.attachment.label(class="form-label fw-semibold") }}
+          {{ form.attachment(class="form-control" + (" is-invalid" if form.attachment.errors else "")) }}
+          <div class="form-text">Allowed formats: PNG, JPG, JPEG, PDF (up to 5 MB).</div>
+          {% for error in form.attachment.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+          <a href="{{ url_for('student.dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
+          {{ form.submit(class="btn btn-primary px-4") }}
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const categoryMeta = {{ category_meta | tojson }};
+    const catSelect = document.getElementById("categorySelect");
+    const deptInput = document.getElementById("autoDepartmentInput");
+    const prioritySelect = document.getElementById("prioritySelect");
+
+    function syncCategoryInfo(updatePriority) {
+      const info = categoryMeta[catSelect.value];
+      if (!info) return;
+      deptInput.value = info.department;
+      if (updatePriority && info.priority) {
+        prioritySelect.value = info.priority;
+      }
+    }
+
+    if (catSelect) {
+      syncCategoryInfo(false);
+      catSelect.addEventListener("change", function () {
+        syncCategoryInfo(true);
+      });
+    }
+  })();
+</script>
+{% endblock %}

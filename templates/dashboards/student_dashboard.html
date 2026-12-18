@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard | Smart Grievance System{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-1">Student Dashboard</h2>
+    <p class="text-muted mb-0">
+      Welcome, <strong>{{ current_user.full_name }}</strong>
+      {% if current_user.identifier %} &middot; Roll No: <span class="badge bg-light text-dark border">{{ current_user.identifier }}</span>{% endif %}
+    </p>
+  </div>
+  <span class="badge bg-primary fs-6 px-3 py-2">Role: Student</span>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Total Submitted</div>
+      <div class="fs-3 fw-bold">{{ stats.total }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3" style="border-left-color: #fd7e14;">
+      <div class="text-muted small">Active / In Progress</div>
+      <div class="fs-3 fw-bold">{{ stats.active }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3" style="border-left-color: #198754;">
+      <div class="text-muted small">Resolved (Action Needed)</div>
+      <div class="fs-3 fw-bold">{{ stats.resolved }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3" style="border-left-color: #6c757d;">
+      <div class="text-muted small">Closed</div>
+      <div class="fs-3 fw-bold">{{ stats.closed }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="card card-clean p-4 h-100">
+      <h5 class="fw-bold mb-2"><i class="bi bi-pencil-square text-primary me-2"></i>Submit a Complaint</h5>
+      <p class="text-muted small mb-3">
+        File a campus grievance with category auto-routing and optional photo/PDF evidence.
+      </p>
+      <div class="d-flex gap-2">
+        <a href="{{ url_for('complaints.submit_complaint') }}" class="btn btn-primary btn-sm">
+          <i class="bi bi-plus-circle me-1"></i>New Complaint
+        </a>
+        <a href="{{ url_for('complaints.my_complaints') }}" class="btn btn-outline-primary btn-sm">
+          View All Complaints
+        </a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card card-clean p-4 h-100">
+      <h5 class="fw-bold mb-2"><i class="bi bi-qr-code-scan text-success me-2"></i>QR Quick Reporting</h5>
+      <p class="text-muted small mb-3">
+        Scan any campus location QR poster with your mobile phone camera. Location and department auto-fill automatically!
+      </p>
+      <span class="badge bg-success bg-opacity-10 text-success border border-success-subtle px-3 py-2">
+        <i class="bi bi-phone me-1"></i>Mobile QR Scanning Active
+      </span>
+    </div>
+  </div>
+</div>
+
+<div class="card card-clean p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="fw-bold mb-0"><i class="bi bi-clock-history text-primary me-2"></i>Recent Complaints</h5>
+    <a href="{{ url_for('complaints.my_complaints') }}" class="small text-decoration-none">See all &rarr;</a>
+  </div>
+  {% if recent_complaints %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle small mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Ticket</th>
+            <th>Title</th>
+            <th>Department</th>
+            <th>Status</th>
+            <th>Submitted (IST)</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in recent_complaints %}
+            <tr>
+              <td class="fw-semibold">{{ c.ticket_number }}</td>
+              <td>{{ c.title }}</td>
+              <td>{{ c.department.name }}</td>
+              <td><span class="badge bg-primary">{{ c.status }}</span></td>
+              <td>{{ c.created_at | format_ist }}</td>
+              <td>
+                <a href="{{ url_for('complaints.detail', complaint_id=c.id) }}" class="btn btn-sm btn-outline-primary">
+                  Open
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted small mb-0">You have not submitted any complaints yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}413 File Too Large | Smart Grievance System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+  <div class="col-md-6 text-center">
+    <div class="card card-clean p-5">
+      <i class="bi bi-file-earmark-x text-danger display-3 mb-3"></i>
+      <h3 class="fw-bold">413 &mdash; File Too Large</h3>
+      <p class="text-muted mb-4">
+        Uploaded attachments must not exceed 5 MB. Please upload a smaller JPG, PNG, or PDF file.
+      </p>
+      <a href="{{ get_dashboard_url(current_user.role) if current_user.is_authenticated else url_for('auth.login') }}"
+         class="btn btn-primary">
+        Return to Dashboard
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

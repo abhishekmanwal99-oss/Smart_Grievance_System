@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}My Complaints | Smart Grievance System{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-1">My Submitted Complaints</h2>
+    <p class="text-muted mb-0">Track real-time status, assigned officers, and audit timelines</p>
+  </div>
+  <a href="{{ url_for('complaints.submit_complaint') }}" class="btn btn-primary">
+    <i class="bi bi-plus-circle me-1"></i>New Complaint
+  </a>
+</div>
+
+<div class="card card-clean p-3 mb-4">
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    <span class="small fw-semibold text-muted me-1">Filter Status:</span>
+    {% set statuses = ['', 'Submitted', 'Assigned', 'In Progress', 'Resolved', 'Reopened', 'Closed'] %}
+    {% for s in statuses %}
+      <a href="{{ url_for('complaints.my_complaints', status=s) if s else url_for('complaints.my_complaints') }}"
+         class="btn btn-sm {{ 'btn-primary' if status_filter == s else 'btn-outline-secondary' }}">
+        {{ s if s else 'All' }}
+      </a>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card card-clean p-4">
+  {% if complaints %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle small">
+        <thead class="table-light">
+          <tr>
+            <th>Ticket</th>
+            <th>Title &amp; Category</th>
+            <th>Department</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>Assigned Officer</th>
+            <th>Submitted (IST)</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in complaints %}
+            <tr>
+              <td class="fw-semibold text-nowrap">{{ c.ticket_number }}</td>
+              <td>
+                <div class="fw-semibold">{{ c.title }}</div>
+                <div class="text-muted">{{ c.category.name }}</div>
+              </td>
+              <td>{{ c.department.name }}</td>
+              <td>
+                <span class="badge {{ 'bg-danger' if c.priority == 'High' else ('bg-warning text-dark' if c.priority == 'Medium' else 'bg-secondary') }}">
+                  {{ c.priority }}
+                </span>
+              </td>
+              <td>
+                <span class="badge {{ 'bg-success' if c.status == 'Resolved' else ('bg-dark' if c.status == 'Closed' else ('bg-warning text-dark' if c.status == 'Reopened' else 'bg-primary')) }}">
+                  {{ c.status }}
+                </span>
+              </td>
+              <td>{{ c.assigned_officer.full_name if c.assigned_officer else 'HOD Queue (Unassigned)' }}</td>
+              <td class="text-nowrap">{{ c.created_at | format_ist }}</td>
+              <td>
+                <a href="{{ url_for('complaints.detail', complaint_id=c.id) }}" class="btn btn-sm btn-outline-primary">
+                  Track
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="text-center py-4 text-muted">
+      <i class="bi bi-inbox display-5 d-block mb-2"></i>
+      <p class="mb-3">No complaints found{{ ' for status ' + status_filter if status_filter else '' }}.</p>
+      <a href="{{ url_for('complaints.submit_complaint') }}" class="btn btn-primary btn-sm">Submit Your First Complaint</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

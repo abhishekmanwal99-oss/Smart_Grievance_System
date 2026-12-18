@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% block title %}{{ complaint.ticket_number }} | Smart Grievance System{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start mb-4 gap-2">
+  <div>
+    <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+      <h2 class="fw-bold mb-0">{{ complaint.ticket_number }}</h2>
+      <span class="badge {{ 'bg-success' if complaint.status == 'Resolved' else ('bg-dark' if complaint.status == 'Closed' else ('bg-warning text-dark' if complaint.status == 'Reopened' else 'bg-primary')) }} fs-6">
+        {{ complaint.status }}
+      </span>
+      <span class="badge {{ 'bg-danger' if complaint.priority == 'High' else ('bg-warning text-dark' if complaint.priority == 'Medium' else 'bg-secondary') }}">
+        {{ complaint.priority }} Priority
+      </span>
+      {% if complaint.reopen_count > 0 %}
+        <span class="badge bg-info text-dark">Reopened &times;{{ complaint.reopen_count }} (Cycle {{ complaint.sla_cycle }})</span>
+      {% endif %}
+    </div>
+    <h5 class="text-dark fw-semibold mb-1">{{ complaint.title }}</h5>
+    <p class="text-muted small mb-0">
+      Submitted by <strong>{{ complaint.student.full_name }}</strong>
+      {% if complaint.student.identifier %}({{ complaint.student.identifier }}){% endif %}
+      &middot; {{ complaint.created_at | format_ist }}
+    </p>
+  </div>
+
+  <a href="{{ get_dashboard_url(current_user.role) }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+  </a>
+</div>
+
+<div class="row g-4">
+  <!-- Left Column: Details & Actions -->
+  <div class="col-lg-7">
+    <div class="card card-clean p-4 mb-4">
+      <h5 class="fw-bold mb-3"><i class="bi bi-info-circle text-primary me-2"></i>Complaint Details</h5>
+      <p class="mb-4" style="white-space: pre-line;">{{ complaint.description }}</p>
+
+      <div class="row g-3 small border-top pt-3">
+        <div class="col-sm-6">
+          <div class="text-muted">Department</div>
+          <div class="fw-semibold">{{ complaint.department.name }} ({{ complaint.department.code }})</div>
+        </div>
+        <div class="col-sm-6">
+          <div class="text-muted">Category</div>
+          <div class="fw-semibold">{{ complaint.category.name }}</div>
+        </div>
+        <div class="col-sm-6">
+          <div class="text-muted">Campus Location</div>
+          <div class="fw-semibold">
+            {% if complaint.location %}
+              {{ complaint.location.name }}
+              {% if complaint.location.building %}({{ complaint.location.building }}{% if complaint.location.floor %}, {{ complaint.location.floor }}{% endif %}){% endif %}
+            {% else %}
+              General / Campus-wide
+            {% endif %}
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="text-muted">Assigned Officer</div>
+          <div class="fw-semibold">
+            {% if complaint.assigned_officer %}
+              {{ complaint.assigned_officer.full_name }} ({{ complaint.assigned_officer.identifier or complaint.assigned_officer.email }})
+            {% else %}
+              <span class="text-warning-emphasis">Unassigned (In HOD Queue)</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="text-muted">Current Cycle SLA Target (IST)</div>
+          <div class="fw-semibold">{{ complaint.sla_due_at | format_ist }}</div>
+        </div>
+        <div class="col-sm-6">
+          <div class="text-muted">Submission Source</div>
+          <div class="fw-semibold text-uppercase">{{ complaint.submission_source }}</div>
+        </div>
+        {% if complaint.resolved_at %}
+          <div class="col-sm-6">
+            <div class="text-muted">Resolved At (IST)</div>
+            <div class="fw-semibold text-success">{{ complaint.resolved_at | format_ist }}</div>
+          </div>
+        {% endif %}
+        {% if complaint.attachment_path %}
+          <div class="col-12">
+            <div class="text-muted mb-1">Attached Evidence</div>
+            <a href="{{ url_for('complaints.download_attachment', complaint_id=complaint.id) }}"
+               target="_blank" class="btn btn-outline-primary btn-sm">
+              <i class="bi bi-paperclip me-1"></i>View Attachment
+            </a>
+          </div>
+        {% endif %}
+      </div>
+
+      {% if complaint.resolution_notes %}
+        <div class="alert alert-success mt-3 mb-0 small">
+          <strong>Latest Resolution Notes:</strong> {{ complaint.resolution_notes }}
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- SLA Monitoring & Escalation Status Card -->
+    {% set sla = get_sla_status_info(complaint) %}
+    <div class="card card-clean p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+        <h5 class="fw-bold mb-0"><i class="bi bi-stopwatch text-primary me-2"></i>SLA &amp; Escalation Status</h5>
+        <span class="badge {{ sla.badge_class }} px-3 py-2">{{ sla.label }}</span>
+      </div>
+      <div class="progress mb-2" style="height: 10px;">
+        <div class="progress-bar {{ sla.bar_class }}" role="progressbar"
+             style="width: {{ sla.progress_pct }}%;" aria-valuenow="{{ sla.progress_pct }}"
+             aria-valuemin="0" aria-valuemax="100"></div>
+      </div>
+      <div class="d-flex justify-content-between small text-muted mb-3">
+        <span>Elapsed: {{ sla.progress_pct }}%</span>
+        <span class="fw-semibold">{{ sla.countdown }}</span>
+      </div>
+      <div class="row g-2 small border-top pt-2">
+        <div class="col-sm-6">
+          <span class="text-muted">75% Warning Due (IST):</span>
+          <div class="fw-semibold">{{ complaint.warning_due_at | format_ist }}</div>
+        </div>
+        <div class="col-sm-6">
+          <span class="text-muted">SLA Breach Deadline (IST):</span>
+          <div class="fw-semibold">{{ complaint.sla_due_at | format_ist }}</div>
+        </div>
+        {% if complaint.hod_escalated_at %}
+          <div class="col-sm-6">
+            <span class="text-muted">Escalated to HOD (IST):</span>
+            <div class="fw-semibold text-danger">{{ complaint.hod_escalated_at | format_ist }}</div>
+          </div>
+        {% endif %}
+        {% if complaint.hod_due_at %}
+          <div class="col-sm-6">
+            <span class="text-muted">HOD Response Deadline (IST):</span>
+            <div class="fw-semibold text-danger">{{ complaint.hod_due_at | format_ist }}</div>
+          </div>
+        {% endif %}
+        {% if complaint.admin_escalated_at %}
+          <div class="col-sm-6">
+            <span class="text-muted">Escalated to Admin (IST):</span>
+            <div class="fw-semibold text-danger">{{ complaint.admin_escalated_at | format_ist }}</div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Role-Based Action Cards -->
+    {% if assign_form %}
+      <div class="card card-clean p-4 mb-4">
+        <h5 class="fw-bold mb-3"><i class="bi bi-person-check text-primary me-2"></i>HOD Officer Assignment</h5>
+        <form method="POST" action="{{ url_for('complaints.assign_officer', complaint_id=complaint.id) }}" novalidate>
+          {{ assign_form.hidden_tag() }}
+          <div class="row g-2 align-items-end">
+            <div class="col-md-5">
+              {{ assign_form.officer_id.label(class="form-label small fw-semibold") }}
+              {{ assign_form.officer_id(class="form-select") }}
+            </div>
+            <div class="col-md-5">
+              {{ assign_form.remarks.label(class="form-label small fw-semibold") }}
+              {{ assign_form.remarks(class="form-control", placeholder="Optional assignment note") }}
+            </div>
+            <div class="col-md-2 d-grid">
+              {{ assign_form.submit(class="btn btn-outline-primary") }}
+            </div>
+          </div>
+        </form>
+      </div>
+    {% endif %}
+
+    {% if status_form %}
+      <div class="card card-clean p-4 mb-4">
+        <h5 class="fw-bold mb-3"><i class="bi bi-arrow-repeat text-primary me-2"></i>Update Complaint Status</h5>
+        <form method="POST" action="{{ url_for('complaints.update_status', complaint_id=complaint.id) }}" novalidate>
+          {{ status_form.hidden_tag() }}
+          <div class="mb-3">
+            {{ status_form.new_status.label(class="form-label small fw-semibold") }}
+            {{ status_form.new_status(class="form-select") }}
+          </div>
+          <div class="mb-3">
+            {{ status_form.remarks.label(class="form-label small fw-semibold") }}
+            {{ status_form.remarks(class="form-control", rows=3, placeholder="Describe work done or resolution summary...") }}
+          </div>
+          {{ status_form.submit(class="btn btn-primary") }}
+        </form>
+      </div>
+    {% endif %}
+
+    {% if close_form and reopen_form %}
+      <div class="card card-clean p-4 mb-4 border border-success border-opacity-25">
+        <h5 class="fw-bold mb-2"><i class="bi bi-check2-circle text-success me-2"></i>Confirm Resolution</h5>
+        <p class="text-muted small mb-3">
+          Your complaint has been marked <strong>Resolved</strong>. Accept and close it if satisfied, or reopen it with a reason if the issue persists.
+        </p>
+
+        <form method="POST" action="{{ url_for('complaints.close_complaint', complaint_id=complaint.id) }}" class="mb-4" novalidate>
+          {{ close_form.hidden_tag() }}
+          <div class="input-group">
+            {{ close_form.feedback(class="form-control", placeholder="Optional closing feedback...") }}
+            {{ close_form.submit(class="btn btn-success") }}
+          </div>
+        </form>
+
+        <hr>
+        <h6 class="fw-bold text-warning-emphasis mb-2">Issue Not Fixed? Reopen Complaint</h6>
+        <form method="POST" action="{{ url_for('complaints.reopen_complaint', complaint_id=complaint.id) }}" novalidate>
+          {{ reopen_form.hidden_tag() }}
+          <div class="mb-2">
+            {{ reopen_form.reopen_reason(class="form-control", rows=2, placeholder="Mandatory: explain why the issue still persists (min 10 chars)...") }}
+          </div>
+          {{ reopen_form.submit(class="btn btn-warning") }}
+        </form>
+      </div>
+    {% endif %}
+
+    {% if comment_form %}
+      <div class="card card-clean p-4">
+        <h6 class="fw-bold mb-2"><i class="bi bi-chat-left-text text-secondary me-2"></i>Add Progress Comment</h6>
+        <form method="POST" action="{{ url_for('complaints.add_comment', complaint_id=complaint.id) }}" novalidate>
+          {{ comment_form.hidden_tag() }}
+          <div class="mb-2">
+            {{ comment_form.message(class="form-control", rows=2, placeholder="Write a follow-up note...") }}
+          </div>
+          {{ comment_form.submit(class="btn btn-outline-secondary btn-sm") }}
+        </form>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Right Column: Append-Only Audit Timeline -->
+  <div class="col-lg-5">
+    <div class="card card-clean p-4">
+      <h5 class="fw-bold mb-3">
+        <i class="bi bi-clock-history text-primary me-2"></i>Complaint Timeline (IST)
+      </h5>
+      <div class="timeline">
+        {% for log in complaint.logs %}
+          <div class="timeline-item">
+            <span class="timeline-dot {{ 'dot-resolved' if log.action_type == 'resolved' else ('dot-reopened' if log.action_type == 'reopened' else ('dot-closed' if log.action_type == 'closed' else ('bg-warning' if log.action_type == 'sla_warning' else ('bg-danger' if log.action_type in ('escalated_hod', 'escalated_admin') else '')))) }}"></span>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-1">
+              <span class="badge bg-light text-dark border text-uppercase" style="font-size: 0.7rem;">
+                {{ log.action_type.replace('_', ' ') }} &middot; Cycle {{ log.sla_cycle }}
+              </span>
+              <span class="text-muted" style="font-size: 0.75rem;">
+                {{ log.created_at | format_ist }}
+              </span>
+            </div>
+            <div class="small fw-semibold">
+              {% if log.actor %}
+                {{ log.actor.full_name }} ({{ log.actor.role | upper }})
+              {% elif log.action_type in ('sla_warning', 'escalated_hod', 'escalated_admin') %}
+                System SLA Monitor
+              {% else %}
+                System Auto-Router
+              {% endif %}
+            </div>
+            <div class="small text-muted">{{ log.remarks }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
